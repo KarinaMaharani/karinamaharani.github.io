@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="640" viewBox="0 0 512 640">
+  <rect width="512" height="640" fill="#e8dcc4"/>
+  <rect x="14" y="14" width="484" height="612" fill="none" stroke="#c2402a" stroke-width="14" stroke-dasharray="40 20"/>
+  <rect x="176" y="100" width="160" height="176" fill="#8a6a50"/>
+  <rect x="96" y="300" width="320" height="200" fill="#8a6a50"/>
+  <text x="256" y="570" font-family="monospace" font-weight="bold" font-size="80" text-anchor="middle" fill="#c2402a">PHOTO</text>
+  <text x="256" y="610" font-family="monospace" font-weight="bold" font-size="22" text-anchor="middle" fill="#1c1a20">REPLACE: textures/profile-photo.png 512×640</text>
+</svg>
