@@ -824,91 +824,124 @@ function createBin() {
 
 /* ============================ BENTO (big fluffy Persian, doll face) ============================ */
 function createBento() {
-  // CLOUD: closest to the real Bento. Huge three-tier ruff, fur fringe, wide dark side fluff with pointy tufts,
-  // small furnished ears, sleepy half-lidded eyes, big plume tail wrapping forward.
+  // PSX: low-poly and faceted. Every form is a detail-0 icosahedron, a 4-6 sided cone,
+  // a box or a low-segment cylinder, all forced to flat normals. MeshLambertMaterial has
+  // no flatShading property in r128, so faceting comes from non-indexed geometry instead.
   const W = 0xf6f3ec, W2 = 0xe9e4da, K = 0x221e22, K2 = 0x312c33, G = 0x6e6872, P = 0xf0a0a8;
-  const SS = (r, c) => SP(r, c, 2), CN = (r, h, s, c) => mesh(new THREE.ConeGeometry(r, h, s), c);
+  const flat = g => { const n = g.index ? g.toNonIndexed() : g; n.computeVertexNormals(); return n; };
+  const LP = (r, c) => mesh(flat(new THREE.IcosahedronGeometry(r, 0)), c);
+  const CN = (r, h, s, c) => mesh(flat(new THREE.ConeGeometry(r, h, s)), c);
+  const CYf = (rt, rb, h, c, s) => mesh(flat(new THREE.CylinderGeometry(rt, rb, h, s)), c);
+  const Bf = (w, h, d, c) => mesh(flat(new THREE.BoxGeometry(w, h, d)), c);
   const UP = new THREE.Vector3(0, 1, 0);
-  const tuft = (r, h, col, pos, dir, parent) => { const t = CN(r, h, 5, col); t.position.copy(pos); t.quaternion.setFromUnitVectors(UP, dir.clone().normalize()); parent.add(t); return t; };
+  const tuft = (r, h, s, col, pos, dir, parent) => {
+    const t = CN(r, h, s, col); t.position.copy(pos);
+    t.quaternion.setFromUnitVectors(UP, dir.clone().normalize()); parent.add(t); return t;
+  };
   const root = new THREE.Group(); root.scale.setScalar(.16);
-  at(CY(1.6, 1.7, .35, 0xe2d3b4, 10), 0, .17, 0, root); at(CY(1.7, 1.7, .08, 0xc9b48e, 10), 0, .02, 0, root);
+  at(CYf(1.6, 1.7, .35, 0xe2d3b4, 6), 0, .17, 0, root);
+  at(CYf(1.7, 1.7, .08, 0xc9b48e, 6), 0, .02, 0, root);
   const g = new THREE.Group(); root.add(g);
   const body = new THREE.Group(); body.position.y = .35; g.add(body);
-  const torso = SP(1.05, W, 1); torso.scale.set(1.15, .9, 1.05); torso.position.y = .88; body.add(torso);
-  const neck = SP(.6, K, 1); neck.scale.set(1.25, .72, .9); neck.position.set(0, 1.6, -.32); body.add(neck);
-  const rump = SP(.58, K, 1); rump.scale.set(1.25, .62, .8); rump.position.set(.12, 1.02, -.82); body.add(rump);
-  // fur fringe: tufts hanging down and out around the skirt (dark ones over the rump)
-  for (let i = 0; i < 12; i++) {
-    const a = i / 12 * Math.PI * 2 + .13, dark = Math.sin(a) < -.7;
-    if (Math.sin(a) > .25) continue;   // keep the front clear so the paws read
-    tuft(.3, .38, dark ? K2 : (i % 2 ? W : W2), new THREE.Vector3(Math.cos(a) * 1.04, .36, Math.sin(a) * 1.0), new THREE.Vector3(Math.cos(a) * .9, -1, Math.sin(a) * .9), body);
+
+  // one stocky faceted loaf, 0.78 : 1.00 : 0.70
+  const torso = LP(1.12, W); torso.scale.set(1.08, .92, 1.0); torso.position.y = .92; body.add(torso);
+  // back patch: centred on x, low enough to meet the tail base with no gap
+  const back = LP(.66, K); back.scale.set(1.12, .68, .95); back.position.set(0, 1.05, -.62); body.add(back);
+
+  // angular skirt fringe: hard spikes rather than bumps, so fur still reads at 240p
+  let i, a;
+  for (i = 0; i < 9; i++) {
+    a = i / 9 * Math.PI * 2 + .2;
+    if (Math.sin(a) > .3) continue;
+    tuft(.34, .5, 4, Math.sin(a) < -.6 ? K2 : (i % 2 ? W : W2),
+      new THREE.Vector3(Math.cos(a) * 1.05, .4, Math.sin(a) * .98),
+      new THREE.Vector3(Math.cos(a) * .85, -1, Math.sin(a) * .85), body);
   }
-  // three-tier mane: two full rings low on the chest, the top tier only at the sides and back so the face stays clear
-  [[.98, .95, 10, .36], [1.24, .96, 9, .33], [1.5, 1.0, 8, .28]].forEach(([y, rad, n, r], ti) => {
-    for (let i = 0; i < n; i++) {
-      const a = i / n * Math.PI * 2 + ti * .3; if (ti !== 1 && Math.sin(a) > .4) continue;   // tier 2 is the full bib under the chin
-      const f = SP(r, (i + ti) % 3 ? W : W2, 1); f.scale.set(1, .78, 1); f.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad * .92 + .1); body.add(f);
-    }
+  // the ruff: one faceted collar plus wedges, replacing the old 27 spheres
+  const collar = CYf(1.02, .86, .52, W, 7); collar.position.set(0, 1.12, .1); body.add(collar);
+  for (i = 0; i < 7; i++) {
+    a = i / 7 * Math.PI * 2 + .35;
+    if (Math.sin(a) > .55) continue;
+    tuft(.3, .62, 4, i % 2 ? W : W2,
+      new THREE.Vector3(Math.cos(a) * .98, 1.3, Math.sin(a) * .9 + .08),
+      new THREE.Vector3(Math.cos(a) * .7, .75, Math.sin(a) * .7), body);
+  }
+  const bibTuft = CN(.16, .34, 4, K2); bibTuft.position.set(.1, 1.0, 1.06); bibTuft.rotation.x = .5; body.add(bibTuft);
+
+  // paws: faceted and rounded, with a bean and three toes seated on the paw's own surface.
+  // A detail-0 icosahedron puts its faces at 0.795 of the radius; each pad's centre is sunk
+  // just inside that, so a pad can never float off.
+  const padsOn = (p, r, sc) => {
+    const R = r * .795;
+    const seat = (m, ax, az, sink) => {
+      const ay = -Math.sqrt(Math.max(1 - ax * ax - az * az, .04));
+      m.position.set(ax * R * sink, ay * R * sink, az * R * sink);
+    };
+    const bean = LP(.1 * sc, P); bean.scale.set(1.3, .5, 1.05); seat(bean, 0, .08, .88); p.add(bean);
+    [[-.42, .5], [0, .58], [.42, .5]].forEach(t => {
+      const toe = LP(.052 * sc, P); toe.scale.set(1, .6, 1); seat(toe, t[0], t[1], .9); p.add(toe);
+    });
+  };
+  anim.paws = [-1, 1].map(s => {
+    const p = LP(.27, W); p.scale.set(1.12, .8, 1.35); p.position.set(s * .41, .17, .92);
+    body.add(p); padsOn(p, .27, 1); return p;
   });
-  const tuftC = SP(.09, K2, 1); tuftC.scale.set(.8, 1.1, .45); tuftC.position.set(.11, .99, 1.12); body.add(tuftC);
-  anim.paws = [-1, 1].map(s => { const p = SP(.27, W, 1); p.scale.set(1, .7, 1.3); p.position.set(s * .4, .12, .92); body.add(p); const pad = SP(.09, P, 1); pad.scale.set(1.2, .5, 1); pad.position.set(0, -.12, .12); p.add(pad); return p; });
-  // hind legs: fluffy haunches bulging at the sides, big hind feet tucked forward beside the front paws
+  anim.pawRest = anim.paws[1].position.clone();   // the wave reads this instead of a hardcoded spot
   [-1, 1].forEach(s => {
-    const thigh = SP(.46, W, 1); thigh.scale.set(.95, .85, 1.15); thigh.position.set(s * .74, .44, .12); body.add(thigh);
-    tuft(.22, .34, W2, new THREE.Vector3(s * 1.1, .34, .02), new THREE.Vector3(s * .9, -1, -.1), body);   // fur flick off the back of the thigh
-    const foot = SP(.24, W, 1); foot.scale.set(1, .65, 1.35); foot.position.set(s * .84, .1, .52); body.add(foot);
-    const pad = SP(.08, P, 1); pad.scale.set(1.2, .5, 1); pad.position.set(0, -.11, .14); foot.add(pad);
+    const thigh = LP(.5, W); thigh.scale.set(.9, .82, 1.1); thigh.position.set(s * .76, .46, .1); body.add(thigh);
+    tuft(.24, .46, 4, W2, new THREE.Vector3(s * 1.12, .36, 0), new THREE.Vector3(s * .9, -1, -.15), body);
+    const foot = LP(.23, W); foot.scale.set(1.1, .76, 1.3); foot.position.set(s * .86, .14, .54);
+    body.add(foot); padsOn(foot, .23, .84);
   });
-  // the real Bento's dark hip patch, on his right thigh
-  const hip = SP(.36, K2, 1); hip.scale.set(.22, .62, 1.05); hip.position.set(-1.13, .5, .06); body.add(hip);
-  // head: the approved decal face, widened by side fluff
-  const head = new THREE.Group(); head.position.set(0, 2.15, .5); g.add(head); anim.head = head;
-  const skull = SS(.82, K); skull.scale.set(1.15, 1, 1); head.add(skull);
-  head.add(catDecal(W, { r: .82, sx: 1.15, A: [0, .46], L: [-.40, -.30], R: [.40, -.30] }));
-  const muzzle = SS(.5, W); muzzle.scale.set(1.04, .78, .64); muzzle.position.set(0, -.28, .52); head.add(muzzle);
-  const snout = SS(.26, W); snout.scale.set(1.3, .86, .72); snout.position.set(0, -.26, .7); head.add(snout);
-  [-1, 1].forEach(s => { const mp = SS(.15, W); mp.scale.set(1, .8, .75); mp.position.set(s * .12, -.3, .84); head.add(mp); });
-  const chin = SS(.3, W); chin.position.set(0, -.58, .38); head.add(chin);
-  const mole = SP(.055, K, 1); mole.scale.set(1, .85, .6); mole.position.set(-.19, -.42, .82); head.add(mole);
+  const hip = LP(.4, K2); hip.scale.set(.2, .6, 1.0); hip.position.set(-1.14, .52, .04); body.add(hip);
+
+  // head: a faceted block widened by plain side mass (no pointed cheek wedges)
+  const head = new THREE.Group(); head.position.set(0, 2.18, .5); g.add(head); anim.head = head;
+  const skull = LP(.84, K); skull.scale.set(1.16, 1, .98); head.add(skull);
+  head.add(catDecal(W, { r: .84, sx: 1.16, A: [0, .46], L: [-.40, -.30], R: [.40, -.30] }));
+  const muzzle = LP(.46, W); muzzle.scale.set(1.1, .76, .66); muzzle.position.set(0, -.3, .54); head.add(muzzle);
+  const snout = LP(.24, W); snout.scale.set(1.3, .84, .74); snout.position.set(0, -.27, .72); head.add(snout);
+  const chin = LP(.28, W); chin.scale.set(1, .8, .9); chin.position.set(0, -.6, .38); head.add(chin);
+  const mole = LP(.06, K); mole.scale.set(1, .8, .6); mole.position.set(-.19, -.43, .83); head.add(mole);
   [-1, 1].forEach(s => {
-    const ch = SP(.46, K, 1); ch.position.set(s * .64, -.12, .12); head.add(ch);
-    const pt = CN(.2, .95, 4, K); pt.position.set(s * .56, -.08, .34); pt.rotation.set(1.25, 0, -s * .5); pt.scale.set(1, 1, .7); head.add(pt);
-    const puff = SP(.34, K2, 1); puff.position.set(s * .9, -.02, -.08); head.add(puff);
-    const jowl = SS(.32, W2); jowl.position.set(s * .6, -.5, .1); head.add(jowl);
-    tuft(.12, .36, K2, new THREE.Vector3(s * 1.05, -.18, -.05), new THREE.Vector3(s, -.5, .2), head);
+    const puff = LP(.42, K); puff.scale.set(.78, .94, .9); puff.position.set(s * .76, -.06, 0); head.add(puff);
+    const jowl = LP(.3, W2); jowl.scale.set(.9, .8, .9); jowl.position.set(s * .58, -.52, .12); head.add(jowl);
   });
-  // small ears tucked into the fur, with white ear furnishings
+  // small faceted ears tucked into the fur
   anim.ears = [-1, 1].map(s => {
-    const e = new THREE.Group(); e.position.set(s * .55, .6, -.1); e.rotation.z = -s * .6; head.add(e);
-    const c = CN(.2, .28, 6, K); c.position.y = .09; e.add(c);
-    const inner = CN(.12, .17, 6, P); inner.position.set(0, .05, .05); inner.scale.z = .6; e.add(inner);
-    const fur = SP(.06, W2, 0); fur.scale.set(1, 1.4, .6); fur.position.set(0, 0, .09); e.add(fur);
+    const e = new THREE.Group(); e.position.set(s * .56, .62, -.08); e.rotation.z = -s * .6; head.add(e);
+    const c = CN(.22, .34, 4, K); c.position.y = .11; e.add(c);
+    const inner = CN(.13, .2, 4, P); inner.position.set(0, .07, .05); inner.scale.z = .6; e.add(inner);
     return e;
   });
-  // sleepy eyes: mild 1.2x pre-stretch (gently oval at rest) plus a dark upper lid over the top third
-  const eyes = new THREE.Group(); eyes.position.set(0, .1, .79); head.add(eyes); anim.eyes = eyes;
+  // sleepy eyes: 1.2x pre-stretch plus a dark upper lid over the top third
+  const eyes = new THREE.Group(); eyes.position.set(0, .1, .8); head.add(eyes); anim.eyes = eyes;
   [-1, 1].forEach(s => {
     const eg = new THREE.Group(); eg.position.set(s * .31, 0, 0); eg.rotation.y = s * .22; eg.scale.y = 1.2; eyes.add(eg);
-    const iris = CY(.19, .19, .04, 0xa5501a, 14); iris.rotation.x = Math.PI / 2; eg.add(iris);
+    const iris = CYf(.19, .19, .04, 0xa5501a, 6); iris.rotation.x = Math.PI / 2; eg.add(iris);
     iris.material.emissive = new THREE.Color(0); (anim.irises = anim.irises || []).push(iris);
-    const pupil = CY(.1, .1, .05, 0x0c0910, 14); pupil.rotation.x = Math.PI / 2; pupil.position.z = .006; eg.add(pupil);
-    const hl = B(.055, .055, .02, 0xffffff); hl.material.emissive = new THREE.Color(0x888888); hl.position.set(.06, .03, .035); eg.add(hl);
-    // upper lid: half-disc spun so the OUTER corner droops (sleepy, not cross)
-    const lid = mesh(new THREE.CylinderGeometry(.215, .215, .05, 14, 1, false, Math.PI / 2, Math.PI), K); lid.rotation.set(Math.PI / 2, -s * .28, 0); lid.position.set(0, .09, .02); eg.add(lid);
+    const pupil = CYf(.1, .1, .05, 0x0c0910, 6); pupil.rotation.x = Math.PI / 2; pupil.position.z = .006; eg.add(pupil);
+    const hl = Bf(.06, .06, .02, 0xffffff); hl.material.emissive = new THREE.Color(0x888888); hl.position.set(.06, .03, .035); eg.add(hl);
+    const lid = mesh(flat(new THREE.CylinderGeometry(.215, .215, .05, 6, 1, false, Math.PI / 2, Math.PI)), K);
+    lid.rotation.set(Math.PI / 2, -s * .28, 0); lid.position.set(0, .09, .02); eg.add(lid);
   });
-  const nose = CN(.065, .06, 3, P); nose.rotation.set(Math.PI / 2, 0, Math.PI); nose.position.set(0, -.15, .885); head.add(nose);
-  // whiskers: thin white bars fanning out over the dark cheeks
-  [-1, 1].forEach(s => [-1, 1].forEach(k => { const wh = B(.4, .012, .012, 0xf6f1e8); wh.position.set(s * .33, -.3 + k * .035, .8); wh.rotation.set(0, s * .45, s * k * .15); head.add(wh); }));
-  const mo = B(.018, .06, .012, 0x8a5a60); mo.position.set(0, -.225, .9); head.add(mo);
-  [-1, 1].forEach(s => { const m = B(.075, .018, .012, 0x8a5a60); m.position.set(s * .045, -.27, .93); m.rotation.z = s * .5; head.add(m); });
-  // big plume tail wrapping forward, spiky fur on top
-  const tail = new THREE.Group(); tail.position.set(.65, .55, -.75); g.add(tail); anim.tail = tail;
-  for (let i = 0; i < 9; i++) {
-    const col = i > 6 ? G : i > 4 ? K2 : K, a = i * .34, r = .44 - i * .016;
-    const p = new THREE.Vector3(Math.sin(a) * .9 + i * .08, .1 + i * .05, Math.cos(a) * .2 + i * .19);
-    const s0 = SP(r, col, 1); s0.position.copy(p); tail.add(s0);
-    [-1, 1].forEach(k => { const f = SP(r * .62, col, 1); f.position.copy(p).add(new THREE.Vector3(k * r * .55, r * .3, k * .08)); tail.add(f); });
-    if (i % 2) tuft(r * .45, r * 1.3, col, p.clone().add(new THREE.Vector3(0, r * .8, 0)), new THREE.Vector3(.2, 1, .3), tail);
+  const nose = CN(.07, .07, 3, P); nose.rotation.set(Math.PI / 2, 0, Math.PI); nose.position.set(0, -.16, .9); head.add(nose);
+  [-1, 1].forEach(s => [-1, 1].forEach(k => {
+    const wh = Bf(.42, .014, .014, 0xf6f1e8); wh.position.set(s * .34, -.3 + k * .04, .82);
+    wh.rotation.set(0, s * .45, s * k * .16); head.add(wh);
+  }));
+  const mo = Bf(.018, .06, .012, 0x8a5a60); mo.position.set(0, -.232, .905); head.add(mo);
+  [-1, 1].forEach(s => {
+    const m2 = Bf(.075, .018, .012, 0x8a5a60); m2.position.set(s * .045, -.277, .935); m2.rotation.z = s * .5; head.add(m2);
+  });
+  // tail: 6 tapering faceted segments plus spikes
+  const tail = new THREE.Group(); tail.position.set(.6, .78, -.62); g.add(tail); anim.tail = tail;
+  for (i = 0; i < 6; i++) {
+    const col = i > 4 ? G : i > 2 ? K2 : K, aa = i * .5, rr = .46 - i * .035;
+    const p = new THREE.Vector3(Math.sin(aa) * .92 + i * .12, .12 + i * .07, Math.cos(aa) * .24 + i * .28);
+    const seg = LP(rr, col); seg.scale.set(1.15, .95, 1.15); seg.position.copy(p); tail.add(seg);
+    if (i % 2) tuft(rr * .5, rr * 1.7, 4, col, p.clone().add(new THREE.Vector3(0, rr * .7, 0)), new THREE.Vector3(.25, 1, .3), tail);
   }
   anim.cat = { root, body, g };
   return root;
@@ -1464,9 +1497,10 @@ function frame(ms) {
   // Bento magic paw-wave
   if (anim.wave > 0) {
     anim.wave -= dt; const pw = anim.paws[1], w = Math.sin(Math.PI * clamp(1 - anim.wave / 1.4, 0, 1));
-    if (!reduced) { pw.position.set(.4, .12 + w * 1.5, .92 + w * .5); pw.rotation.z = Math.sin(t * 16) * .5 * w; }
+    const rest = anim.pawRest;
+    if (!reduced) { pw.position.set(rest.x, rest.y + w * 1.5, rest.z + w * .5); pw.rotation.set(-w * .55, 0, Math.sin(t * 16) * .5 * w); }
     anim.sparkT -= dt; if (anim.sparkT <= 0) { spawnSpark(pw.getWorldPosition(new THREE.Vector3())); anim.sparkT = reduced ? .3 : .05; }
-    if (anim.wave <= 0) { pw.position.set(.4, .12, .92); pw.rotation.z = 0; }
+    if (anim.wave <= 0) { pw.position.copy(rest); pw.rotation.set(0, 0, 0); }
   }
   // floating crumple button
   const cb = $("#crumpleBtn");

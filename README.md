@@ -45,7 +45,7 @@ python -m http.server 8000
 ```
 .
 ├── index.html              # DOM shell: boot screen, HUD, settings, modals, phone
-├── app.js                  # everything else (~1,917 lines, see map below)
+├── app.js                  # everything else (~1,956 lines, see map below)
 ├── styles.css              # all CSS, including the PS1 palette variables
 ├── content.json            # ALL text and data. Edit this, not app.js
 ├── 404.html                # GitHub Pages fallback, redirects to /
@@ -68,24 +68,24 @@ One long file, but banner-commented into sections. Approximate line starts:
 | 401 | SCENE | Renderer, 240p render target, dither/quantize post pass, seat + camera limits |
 | 463 | ROOM | Fixed world geometry: walls, window, shelves, poster, cat tower |
 | 601 | OBJECTS | The clickable desk items. `reg()` registers one, `egg()` an easter egg |
-| 825 | BENTO | `createBento()` — the Cloud build, plus `catDecal()` up at the top |
-| 917 | PROPS | Mug/drink gacha, mouse, lamp, light switch, plant |
-| 1018 | INTERACTION | Raycasting, hover, drag-to-look, Tab focus, drag-to-throw aiming |
-| 1142 | PETTING | The pet-the-cat interaction |
-| 1181 | PARTICLES | Dust and rain |
-| 1196 | CAMERA | Stepped lerp toward a clicked object, idle head-sway |
-| 1214 | LAPTOP SCREEN OVERLAY | Homography that projects crisp HTML onto the laptop screen |
-| 1231 | PRINTER / PAPER STATE | Passive print timer, crumple, throw, hit counter |
-| 1357 | BENTO MAGIC | Cat triggers the printer or the phone on request |
-| 1382 | LOOP | `requestAnimationFrame`, adaptive quality |
-| 1537 | ACTIONS | `go(id)` — the router for opening a window |
-| 1547 | LAPTOP SITE | `siteHTML()` builds the academic CV page from `content.json` |
-| 1582 | WINDOWS | The blue beveled PS1 dialogs |
-| 1665 | BENTO CHAT | `BENTO_QA` answer bank, `askBento()`, the typewriter effect |
-| 1758 | PHONE | `PHONE_ICONS` and the contact phone UI |
-| 1808 | HUD | Object list, hover tags, pixel icon set |
+| 825 | BENTO | `createBento()` — the PSX build, plus `catDecal()` up at the top |
+| 950 | PROPS | Mug/drink gacha, mouse, lamp, light switch, plant |
+| 1051 | INTERACTION | Raycasting, hover, drag-to-look, Tab focus, drag-to-throw aiming |
+| 1175 | PETTING | The pet-the-cat interaction |
+| 1214 | PARTICLES | Dust and rain |
+| 1229 | CAMERA | Stepped lerp toward a clicked object, idle head-sway |
+| 1247 | LAPTOP SCREEN OVERLAY | Homography that projects crisp HTML onto the laptop screen |
+| 1264 | PRINTER / PAPER STATE | Passive print timer, crumple, throw, hit counter |
+| 1390 | BENTO MAGIC | Cat triggers the printer or the phone on request |
+| 1415 | LOOP | `requestAnimationFrame`, adaptive quality |
+| 1571 | ACTIONS | `go(id)` — the router for opening a window |
+| 1581 | LAPTOP SITE | `siteHTML()` builds the academic CV page from `content.json` |
+| 1620 | WINDOWS | The blue beveled PS1 dialogs |
+| 1703 | BENTO CHAT | `BENTO_QA` answer bank, `askBento()`, the typewriter effect |
+| 1796 | PHONE | `PHONE_ICONS` and the contact phone UI |
+| 1846 | HUD | Object list, hover tags, pixel icon set |
 | 1781 | PLAIN-TEXT PAGE | The no-WebGL / `?text` accessible version |
-| 1855 | BOOT | Loads `content.json`, then starts everything |
+| 1894 | BOOT | Loads `content.json`, then starts everything |
 
 ### Where things live in `styles.css`
 
@@ -105,7 +105,7 @@ One long file, but banner-commented into sections. Approximate line starts:
 ### Data flow
 
 ```
-boot (app.js:1855)
+boot (app.js:1894)
    └─ fetch content.json ──► C (global)
           ├─ createRoom / createPhoto / createLaptop / ... label + populate objects
           ├─ siteHTML(C)   ──► the laptop screen's CV page
@@ -255,7 +255,7 @@ gracefully rather than erroring.
 | Wall poster | `textures.poster` | any | Empty = the blue placeholder poster (which has its own joke attached) |
 | Work / pub thumbs | `work[i].thumb`, `publications[i].thumb` | **≈16:10**, 180×115 | |
 | Hobby photos | `hobbies.bento[i].src`, `hobbies.choir.photos[i].src` | any | Gallery with captions |
-| Phone app icons | `links[i].icon` | square SVG/PNG | Overrides `PHONE_ICONS` at `app.js:1760` |
+| Phone app icons | `links[i].icon` | square SVG/PNG | Overrides `PHONE_ICONS` at `app.js:1798` |
 
 PNG, JPG and SVG all work. 3D surfaces are sampled with `NearestFilter` at 64–128px
 for the PS1 look, so there's no point shipping anything high-res for those.
@@ -278,7 +278,7 @@ Bento answers in three layers, checked in this order:
 1. **Special intents**, hardcoded in `app.js` — compliments (`isComp`), "are you an
    AI?" (`isAIQ` → `AI_LINES`, where he insists he's a real cat who secretly read a
    picture dictionary), pet requests, résumé requests, contact requests.
-2. **`BENTO_QA`** at `app.js:1668` — the main answer bank, with a comment inviting
+2. **`BENTO_QA`** at `app.js:1706` — the main answer bank, with a comment inviting
    you to edit it freely. Keyword-matched through each entry's `keys[]`.
 3. **`content.json` → `bento.qa[]`** — same `{q, keys[], a}` shape, editable without
    touching code. Falls through to `bento.fallback`.
@@ -289,7 +289,7 @@ the phone), and `throw.*` — the entire paper-throwing commentary, including `m
 and the escalating `after[]` lines.
 
 **Optional LLM.** Set `bento.llm.enabled: true` and fill in `endpoint` and `model`
-(any OpenAI-compatible chat-completions endpoint). `askBento()` at `app.js:1704`
+(any OpenAI-compatible chat-completions endpoint). `askBento()` at `app.js:1742`
 builds a system prompt from your own content and keeps him in character; on any error
 it silently falls back to the local answers above.
 
@@ -317,7 +317,8 @@ after which it returns:
 > app or service you're using."
 
 Without the guard, Bento says that to your visitors, link and all. `BAD_REPLY`
-(`app.js:1689`) rejects any reply mentioning keys, quotas, budgets, billing, credits,
+(`app.js:1727`)
+rejects any reply mentioning keys, quotas, budgets, billing, credits,
 auth or gateway errors, or containing a URL. It's deliberately trigger-happy: a false
 positive just means a local answer instead, which costs nothing.
 
@@ -364,7 +365,7 @@ centred at every width instead of the label wrapping under it.
 
 ### 3.8 The laptop page's sections
 
-The CV page's nav and section order come from one array at `app.js:1548`:
+The CV page's nav and section order come from one array at `app.js:1582`:
 
 ```js
 const SECS = [["about","About","About"], ["education","Education","Education"],
@@ -403,7 +404,7 @@ Other `opts`: `tab: false` (skip in the Tab cycle), `enabled: false` (hidden unt
 code enables it, like the printed paper), `egg: true`, `labelY` (tag offset).
 
 Easter eggs have a shorthand — `egg(name, group, label, action)`. The existing ones
-(`app.js:547`, `597`, `598`, `942`, `964`, `987`) are good templates: most just play a
+547`, `597`, `598`, `975`, `997`, `1020 are good templates: most just play a
 tone and `toast()` a random line from `pickLine([...])`.
 
 **To use a glTF model** instead of code-built geometry: load `GLTFLoader` and
